@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#0c0f14" />
+<title>ENERGO Shift Report</title>
+<link rel="manifest" id="manifest" />
+<style>
+:root{
+  --bg:#0c0f14;--panel:#12161d;--panel-2:#181d27;--line:#252d3a;
+  --ink:#e7edf5;--ink-dim:#8b96a8;--ink-mut:#566173;--accent:#5ec8e0;
+  --navy:#1F3864;--blue:#2E75B6;--green:#3ddc91;--amber:#ffb338;--red:#ff6b5e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);
+  color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:64px}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:2px solid var(--blue);
+  padding:7px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.h-title{font-size:14px;font-weight:700;color:#fff;line-height:1.1}
+.h-title small{display:block;font-size:11px;color:var(--accent);font-weight:600}
+.shiftbtns{display:flex;gap:6px}
+.shiftbtns button{background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim);
+  border-radius:8px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.shiftbtns button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.wrap{max-width:100%;margin:0 auto;padding:6px 8px 0;column-width:250px;column-gap:8px}
+@media(max-width:760px){.wrap{column-width:auto;columns:1}}
+.topgrid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.topgrid label{flex:1;min-width:120px;font-size:10px;color:var(--ink-mut);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.topgrid input,.topgrid select{width:100%;margin-top:3px;background:var(--panel-2);border:1px solid var(--line);
+  color:var(--ink);border-radius:7px;padding:7px;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:0 0 7px;overflow:hidden;break-inside:avoid;display:inline-block;width:100%}
+/* Defect paste pad: full-width band so Silo Level, Vent Fan, and every section
+   before it sit visually above (in earlier columns), and ESP History + Defects
+   after it flow as columns below. */
+.card.fullspan{column-span:all;-webkit-column-span:all;display:block;margin:8px 0 12px}
+.card.fullspan>summary{padding:7px 12px;font-size:12.5px}
+.card>summary{list-style:none;cursor:pointer;padding:5px 8px;font-size:11.5px;font-weight:700;color:#fff;
+  display:flex;align-items:center;justify-content:space-between;background:var(--panel-2)}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary .chev{color:var(--ink-dim);font-size:11px;transition:.2s}
+.card[open]>summary .chev{transform:rotate(90deg)}
+.card .body{padding:6px 8px}
+.row{display:flex;align-items:center;gap:5px;margin-bottom:4px;flex-wrap:wrap}
+.row:last-child{margin-bottom:0}
+.row .lbl{flex:1 1 80px;font-size:11px;color:var(--ink-dim);min-width:64px}
+.stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.stepper button{width:38px;height:38px;border:none;background:var(--panel-2);color:var(--accent);font-size:20px;cursor:pointer}
+.stepper input{width:66px;height:38px;border:none;border-left:1px solid var(--line);border-right:1px solid var(--line);
+  background:var(--bg);color:var(--ink);text-align:center;font-size:15px;font-weight:700}
+.num{width:62px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:6px;
+  padding:4px;font-size:12px;text-align:center;font-weight:600}
+.seg{display:flex;gap:3px;flex-wrap:wrap}
+.seg button{background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim);border-radius:6px;
+  padding:5px 7px;font-size:11px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--green);color:#06140b;border-color:var(--green)}
+.seg button.on.amber{background:var(--amber);color:#1c1203}
+.seg button.on.red{background:var(--red);color:#1a0606}
+.pumprow{margin-bottom:3px}
+.pumprow .lbl{flex:0 0 48px;min-width:48px;font-weight:700;color:var(--ink);font-size:10.5px}
+.statusrow{flex-wrap:wrap;row-gap:3px}
+.statusrow .lbl{flex:0 0 52px;min-width:52px;font-size:10.5px}
+.statusrow .seg{flex-wrap:nowrap;gap:3px}
+.statusrow .seg button{padding:5px 5px;font-size:10px}
+.statusrow .num{width:50px;min-width:0}
+/* Compact two-input statusval rows (TAC compressors): smaller inputs */
+.statusrow.dual .num{width:46px}
+.pumpseg{flex-wrap:nowrap !important;gap:2px}
+.pumpseg button{flex:1;padding:4px 0;font-size:9.5px;min-width:0}
+.pjtseg{flex-wrap:nowrap !important;gap:2px}
+.pjtseg button{flex:1;min-width:0;padding:4px 0;font-size:10px;font-weight:700;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.pjtseg button.pjtok{background:#2ecc71;color:#06140b}
+.pjtseg button.pjtbad{background:#e74c3c;color:#fff}
+.phrow{flex-direction:column;align-items:stretch;gap:3px;margin-bottom:5px}
+.phrow .lbl{flex:0 0 auto;min-width:0;font-weight:700;color:#fff;font-size:11px;margin-bottom:0}
+.phlog{background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink-dim);
+  padding:5px 7px;font-size:10px;line-height:1.4;font-family:ui-monospace,monospace;
+  max-height:54px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+.phlog.today{max-height:48px;border-color:var(--accent);color:var(--ink);background:#0e1a22}
+.phsub{font-size:9px;font-weight:700;color:var(--ink-mut);letter-spacing:.05em;text-transform:uppercase;margin-top:1px}
+.phsub.today{color:var(--accent);margin-top:2px}
+.phadd{display:flex;gap:4px;flex-wrap:wrap}
+.phinp{flex:1;min-width:90px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:5px 7px;font-size:12px}
+.phbtn{background:var(--accent);color:#06222b;border:none;border-radius:6px;padding:0 9px;font-weight:700;font-size:11px;cursor:pointer}
+.phbtn.ghost{background:var(--panel-2);color:var(--ink-dim);border:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim);border-radius:20px;
+  padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer;user-select:none}
+.chip.on{background:var(--accent);color:#06222b;border-color:var(--accent)}
+.hint{font-size:11px;color:var(--ink-mut);margin:0 0 9px}
+.deflist{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.defitem{display:flex;gap:8px;align-items:center;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:9px;padding:8px 10px}
+.defitem span{flex:1;font-size:13px}
+.defitem button{background:none;border:none;color:var(--red);font-size:18px;cursor:pointer}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:10px;font-size:14px}
+.addrow button{background:var(--accent);color:#06222b;border:none;border-radius:9px;padding:0 16px;font-weight:700;cursor:pointer}
+.paste-pad-input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:9px;
+  padding:9px 10px;font-size:13px;font-family:inherit;resize:vertical;min-height:78px;line-height:1.4}
+.paste-pad-input:focus{outline:none;border-color:var(--accent)}
+.paste-pad-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
+.paste-pad-preview{font-size:12px;color:var(--ink-mut);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.paste-pad-preview.warn{color:#e0b85e}
+.paste-pad-post{background:var(--accent);color:#06222b;border:none;border-radius:9px;
+  padding:8px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+.paste-pad-post:hover{filter:brightness(1.05)}
+.tiny{width:56px}
+.foot{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);
+  padding:7px 12px;display:flex;gap:8px;z-index:30}
+.foot button{flex:1;border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:700;cursor:pointer}
+.foot .gen{background:var(--green);color:#06140b}
+.foot .clr{background:var(--panel-2);color:var(--ink-dim);border:1px solid var(--line);flex:0 0 auto;padding:9px 12px}
+.modal-bg{position:fixed;inset:0;background:rgba(6,8,12,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal-bg.open{display:flex}
+.modal{width:min(680px,100%);max-height:88vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.modal h3{margin:0 0 10px;font-size:16px;flex-shrink:0;color:#fff}
+.report{flex:1;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;
+  font-size:13px;line-height:1.5;white-space:pre-wrap;font-family:ui-monospace,monospace;color:var(--ink)}
+.modal .acts{display:flex;gap:9px;margin-top:12px;flex-shrink:0}
+.modal .acts button{flex:1;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:14px;cursor:pointer}
+.modal .copy{background:var(--accent);color:#06222b}
+.modal .close{background:var(--panel-2);color:var(--ink-dim);border:1px solid var(--line)}
+/* ----- Charts modal ----- */
+.sec-chart-btn{margin-left:auto;margin-right:8px;background:transparent;border:1px solid var(--accent);
+  color:var(--accent);border-radius:6px;padding:3px 7px;cursor:pointer;display:inline-flex;
+  align-items:center;line-height:0}
+.sec-chart-btn:hover,.sec-chart-btn:active{background:rgba(94,200,224,0.15)}
+.sec-chart-btn svg{display:block}
+#cbg .modal{width:min(960px,100%);max-height:92vh}
+.charts-range{font-size:12px;color:var(--ink-dim);background:var(--panel-2);border:1px solid var(--line);
+  border-radius:8px;padding:7px 10px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.charts-range b{color:var(--accent)}
+.charts-empty{color:var(--ink-dim);font-size:13px;text-align:center;padding:30px 10px}
+.chart-section{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.chart-section>summary{list-style:none;cursor:pointer;padding:9px 12px;font-size:13px;font-weight:700;color:#fff;
+  display:flex;align-items:center;justify-content:space-between;background:#1a2230}
+.chart-section>summary::-webkit-details-marker{display:none}
+.chart-section>summary .csec-count{font-size:11px;color:var(--ink-dim);background:var(--bg);border-radius:10px;padding:2px 8px;font-weight:600}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;padding:10px}
+.chart-card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px 4px;display:flex;flex-direction:column;gap:3px}
+.chart-title{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.1}
+.chart-title .chart-latest{font-size:11px;color:var(--accent);font-weight:700;white-space:nowrap}
+.chart-body{width:100%}
+.chart-body svg{display:block;width:100%;height:auto}
+@media(max-width:520px){.chart-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;padding:8px}}
+.toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  font-weight:600;font-size:13px;padding:11px 18px;border-radius:9px;z-index:60}
+.save-dot{font-size:11px;color:var(--green);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="h-title">ENERGO OPERATION<small>Daily board — all data at a glance</small></div>
+</header>
+
+<div class="wrap">
+  <div class="topgrid">
+    <label>Date<input type="date" id="rdate" /></label>
+    <label>Stage<select id="stage"><option>1</option><option>2</option></select></label>
+    <span class="save-dot" id="savedot">Saved on device</span>
+  </div>
+  <div id="form"></div>
+</div>
+
+<div class="foot">
+  <button class="clr" id="clrBtn">Reset</button>
+  <button class="gen" id="genBtn">Generate Report ▸</button>
+</div>
+
+<div class="modal-bg" id="mbg">
+  <div class="modal">
+    <h3>Shift Report — ready to paste</h3>
+    <div class="report" id="reportOut"></div>
+    <div class="acts">
+      <button class="close" id="closeBtn">Close</button>
+      <button class="copy" id="copyBtn">Copy report</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="cbg">
+  <div class="modal">
+    <h3>7-Day Charts</h3>
+    <div class="report" id="chartsOut" style="font-family:inherit;white-space:normal;padding:10px"></div>
+    <div class="acts">
+      <button class="close" id="chartCloseBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== SEED FROM WHATSAPP CHAT (auto-injected) =====================
+   Populates the last-7-days logbook from parsed shift reports.
+   Runs ONCE per browser (gated by _energo_seed_v4 flag) and never overwrites
+   an existing entry — if you have already typed values for one of these dates,
+   your data is preserved. To re-seed: in the browser console run
+   localStorage.removeItem('_energo_seed_v4') then reload.
+================================================================================ */
+(function(){
+  try{
+    if(localStorage.getItem('_energo_seed_v4')) return;
+    var SEED = {"energo_s1_2026-05-24":{"f":{"u1":"490/320","u2":"497/370","p1_1A":"1","p1_1B":"1","p1_1C":"1","p1_1D":"1","p1_1E":"1","p2_2A":"1","p2_2B":"1","p2_2C":"1","p2_2D":"1","p2_2E":"1","s1":"1","s2":"1","s3":"1","a2":"1","a3":"1","st1t":"00","augt":"78.0","u1off":"2A1, 1B1, 3C1","u2off":"6A1","iac1_v":"4.9","iac2_v":"4.9","iac1_st":"Running","iac2_st":"Running"}},"energo_s2_2026-05-24":{"f":{"u3":"450/300","u4":"500/320","p3_3A":"2","p3_3B":"1","p3_3C":"1","p3_3D":"2","p4_4A":"2","p4_4B":"1","p4_4C":"1","p4_4D":"1","u3off":"4C1,3A1,","u4off":"2D1, 8A1","iacA_v":"4.9","iacA_st":"Running","iacB_v":"4.9","iacB_st":"Running","iacC_v":"4.9","iacC_st":"Running","iacD_v":"4.9","iacD_st":"Running"}},"energo_s1_2026-05-25":{"f":{"u1":"480/305","u2":"481/315","p1_1A":"1","p1_1B":"1","p1_1C":"1","p1_1D":"1","p1_1E":"1","p2_2A":"1","p2_2B":"1","p2_2C":"1","p2_2D":"1","p2_2E":"1","s1":"1","s2":"1","s3":"1","a2":"1","a3":"1","st1t":"65.12","augt":"65.12","u1off":"2A1, 1B1, 3C1","u2off":"6A1","iac1_v":"4.9","iac2_v":"4.9","iac1_st":"Running","iac2_st":"Running","vf_s1f1_v":"10.50","vf_s1f2_v":"10.50","vf_s2f1_v":"09.48","vf_s2f2_v":"09.48","vf_s3f1_v":"09.34","vf_s3f2_v":"09.34"}},"energo_s2_2026-05-25":{"f":{"u3":"494/306","u4":"493/350","p3_3A":"2","p3_3B":"2","p3_3C":"2","p3_3D":"2","p4_4A":"1","p4_4B":"1","p4_4C":"1","p4_4D":"1","u3off":"4C1,3A1,","u4off":"2D1, 8A1","iacA_v":"4.9","iacA_st":"Running","iacB_v":"4.9","iacB_st":"Running","iacC_v":"4.9","iacC_st":"Running","iacD_v":"4.9","iacD_st":"Running","vf_A_v":"39","vf_B_v":"26"}},"energo_s1_2026-05-26":{"f":{"u1":"494/335","u2":"492/325","p1_1A":"1","p1_1B":"1","p1_1C":"1","p1_1D":"1","p1_1E":"1","p2_2A":"1","p2_2B":"1","p2_2C":"1","p2_2D":"1","p2_2E":"1","s1":"1","s2":"2","s3":"1","a2":"1","a3":"1","st1t":"0","augt":"0","u1off":"2A1, 1B1, 3C1","u2off":"6A1","iac1_v":"4.9","iac2_v":"4.9","iac1_st":"Running","iac2_st":"Running","vf_s1f1_v":"10.04","vf_s1f2_v":"10.04","vf_s2f1_v":"09.18","vf_s2f2_v":"09.18","vf_s3f1_v":"11.24","vf_s3f2_v":"11.24","vf_a2_v":"25.64"}},"energo_s2_2026-05-26":{"f":{"u3":"498/331","u4":"498/285","p3_3A":"2","p3_3B":"2","p3_3C":"2","p3_3D":"2","p4_4A":"1","p4_4B":"1","p4_4C":"1","p4_4D":"1","u3off":"4C1,3A1,","u4off":"8A1, 2D1, 8D1, 9D1, 10D1","iacA_v":"4.9","iacA_st":"Running","iacB_v":"4.9","iacB_st":"Running","iacC_v":"4.9","iacC_st":"Running","iacD_v":"4.9","iacD_st":"Running","vf_B_v":"26"}},"energo_s1_2026-05-27":{"f":{"u1":"481/330","u2":"472/370","p1_1A":"1","p1_1B":"1","p1_1C":"1","p1_1D":"1","p1_1E":"1","p2_2A":"1","p2_2B":"1","p2_2C":"1","p2_2D":"1","p2_2E":"1","s1":"6","s2":"11","s3":"3","a2":"1","a3":"1","st1t":"0","augt":"0","u1off":"2A1, 1B1, 3C1","u2off":"6A1","iac1_v":"4.9","iac2_v":"4.9","iac1_st":"Running","iac2_st":"Running","vf_s1f1_v":"11.24","vf_s1f2_v":"11.24","vf_s2f1_v":"08.28","vf_s2f2_v":"08.28","vf_s3f1_v":"09.14","vf_s3f2_v":"09.14"}},"energo_s2_2026-05-27":{"f":{"u3":"491/313","u4":"485/293","p3_3A":"2","p3_3B":"2","p3_3C":"2","p3_3D":"2","p4_4A":"1","p4_4B":"38","p4_4C":"1","p4_4D":"1","u3off":"4C1,3A1,","u4off":"8A1, 2D1, 8D1, 9D1, 10D1","iacA_v":"4.9","iacA_st":"Running","iacB_v":"4.9","iacB_st":"Running","iacC_v":"4.9","iacC_st":"Running","iacD_v":"4.9","iacD_st":"Running","vf_B_v":"29"}},"energo_s1_2026-05-28":{"f":{"u1":"495/356","u2":"498/360","p1_1A":"1","p1_1B":"1","p1_1C":"1","p1_1D":"1","p1_1E":"1","p2_2A":"1","p2_2B":"1","p2_2C":"1","p2_2D":"1","p2_2E":"1","s1":"2","s2":"11","s3":"1","a2":"1","a3":"2","st1t":"355.49","augt":"24.3","u1off":"2A1, 1B1, 3C1","u2off":"6A1","iac1_v":"4.9","iac2_v":"4.9","iac1_st":"Running","iac2_st":"Running","vf_s1f1_v":"11.24","vf_s1f2_v":"11.24","vf_s2f1_v":"08.28","vf_s2f2_v":"08.28","vf_s3f1_v":"09.14","vf_s3f2_v":"09.14"}},"energo_s2_2026-05-28":{"f":{"u3":"463/309","u4":"456/334","p3_3A":"1","p3_3B":"1","p3_3C":"1","p3_3D":"33","p4_4A":"38","p4_4B":"23","p4_4C":"34","p4_4D":"38","u3off":"4C1,3A1,","u4off":"8A1, 2D1, 8D1, 9D1, 10D1","iacA_v":"5.0","iacA_st":"Running","iacB_v":"5.0","iacB_st":"Running","iacC_v":"5.0","iacC_st":"Running","iacD_v":"5.0","iacD_st":"Running","vf_B_v":"29"}},"energo_s1_2026-05-29":{"f":{"u1":"295/219","u2":"298/210","p1_1A":"1","p1_1B":"16","p1_1C":"1","p1_1D":"1","p1_1E":"1","p2_2A":"1","p2_2B":"1","p2_2C":"1","p2_2D":"1","p2_2E":"1","s1":"7","s2":"10","s3":"1","a2":"1","a3":"2","st1t":"421.9","augt":"00","u1off":"2A1, 1B1, 3C1","u2off":"6A1","iac1_v":"4.9","iac2_v":"4.9","iac1_st":"Running","iac2_st":"Running","vf_s1f1_v":"11.24","vf_s1f2_v":"11.24","vf_s2f1_v":"08.28","vf_s2f2_v":"08.28","vf_s3f1_v":"09.14","vf_s3f2_v":"09.14"}},"energo_s2_2026-05-29":{"f":{"u3":"473/299","u4":"448/294","p3_3A":"1","p3_3B":"1","p3_3C":"1","p3_3D":"12","p4_4A":"1","p4_4B":"20","p4_4C":"22","p4_4D":"23","u3off":"4C1,3A1,","u4off":"8A1, 2D1, 8D1, 9D1, 10D1","iacA_v":"5.0","iacA_st":"Running","iacB_v":"5.0","iacB_st":"Running","iacC_v":"5.0","iacC_st":"Running","iacD_v":"5.0","iacD_st":"Running","vf_B_v":"24"}}};
+    var added=0, skipped=0;
+    Object.keys(SEED).forEach(function(k){
+      if(localStorage.getItem(k)){ skipped++; return; }
+      localStorage.setItem(k, JSON.stringify(SEED[k]));
+      added++;
+    });
+    localStorage.setItem('_energo_seed_v4','1');
+    console.log('[ENERGO] Seeded '+added+' day-entries from chat ('+skipped+' kept as-is).');
+  }catch(e){ console.warn('[ENERGO] seed failed:', e); }
+})();
+
+/* one-time vent-fan/FAHP key migration (v10 -> v11): rename vf_*_amp -> vf_*_v
+   and any old runstop status stored at vf_* -> vf_*_st. FAHP A/B/C had no
+   value field in v10, so only the bare seg key -> _st migration is needed. */
+(function(){
+  try{
+    if(localStorage.getItem('_energo_keymig_v1')) return;
+    var migrated=0;
+    Object.keys(localStorage).forEach(function(k){
+      if(!k.startsWith('energo_s')) return;
+      var raw=localStorage.getItem(k); if(!raw) return;
+      var o; try{ o=JSON.parse(raw);}catch(e){ return; }
+      if(!o||!o.f) return;
+      var f=o.f, changed=false;
+      var vfKeys=['vf_s1f1','vf_s1f2','vf_s2f1','vf_s2f2','vf_s3f1','vf_s3f2','vf_a2','vf_a3','vf_A','vf_B','vf_C'];
+      vfKeys.forEach(function(vk){
+        if(f[vk+'_amp']!==undefined && f[vk+'_v']===undefined){ f[vk+'_v']=f[vk+'_amp']; delete f[vk+'_amp']; changed=true; }
+        if(typeof f[vk]==='string' && f[vk] && f[vk+'_st']===undefined){
+          // old runstop stored 'Running' or 'Stopped' at the bare key
+          f[vk+'_st'] = (f[vk]==='Stopped') ? 'Permit' : f[vk];
+          delete f[vk]; changed=true;
+        }
+      });
+      // FAHP A/B/C migration: 'fa','fb','s2_fa','s2_fb','s2_fc' bare seg -> _st
+      ['fa','fb','s2_fa','s2_fb','s2_fc'].forEach(function(vk){
+        if(typeof f[vk]==='string' && f[vk] && f[vk+'_st']===undefined){
+          // 'NTS' -> 'Permit' (closest semantic match in the new set)
+          var v=f[vk]; if(v==='NTS') v='Permit';
+          f[vk+'_st']=v; delete f[vk]; changed=true;
+        }
+      });
+      if(changed){ localStorage.setItem(k, JSON.stringify(o)); migrated++; }
+    });
+    localStorage.setItem('_energo_keymig_v1','1');
+    if(migrated) console.log('[ENERGO] Migrated '+migrated+' day-entries to v11 key naming.');
+  }catch(e){ console.warn('[ENERGO] migration failed:', e); }
+})();
+
+/* v14 migration: TAC compressors no longer have a dew point — only the dryers do.
+   Strip any stale tac*_v values (which used to be DP) so they don't show up as
+   currents (the new meaning of *_v on TAC rows). Dryers (tacd*) are unaffected. */
+(function(){
+  try{
+    if(localStorage.getItem('_energo_keymig_v2')) return;
+    var TAC_BASE=['tac1','tac2','tac3','augtac1','augtac2','augtac3',
+                  'tac3A','tac3B','tac3C','tac4A','tac4B','tac4C'];
+    var migrated=0;
+    Object.keys(localStorage).forEach(function(k){
+      if(!k.startsWith('energo_s')) return;
+      var raw=localStorage.getItem(k); if(!raw) return;
+      var o; try{ o=JSON.parse(raw);}catch(e){ return; }
+      if(!o||!o.f) return;
+      var f=o.f, changed=false;
+      TAC_BASE.forEach(function(b){
+        if(f[b+'_v']!==undefined){ delete f[b+'_v']; changed=true; }
+      });
+      if(changed){ localStorage.setItem(k, JSON.stringify(o)); migrated++; }
+    });
+    localStorage.setItem('_energo_keymig_v2','1');
+    if(migrated) console.log('[ENERGO] v14: cleared stale TAC dew-point values from '+migrated+' day-entries.');
+  }catch(e){ console.warn('[ENERGO] v14 migration failed:', e); }
+})();
+
+const $=id=>document.getElementById(id);
+const state=loadState();
+
+/* ---------- schema: defines the whole form with minimal typing ---------- */
+const PASS1=["1A","1B","1C","1D","1E"], PASS2=["2A","2B","2C","2D","2E"];
+const PASS3=["3A","3B","3C","3D"],      PASS4=["4A","4B","4C","4D"];
+// Each row has a `stage` field: 1 = Stage-1 only, 2 = Stage-2 only, "both" = always shown.
+const SCHEMA=[
+  {id:"load",t:"Unit PLF / Sp Coal",rows:[
+    // Stage 1
+    {k:"u1",l:"U#1 (PLF/Sp Coal)",type:"pair",stage:1},
+    {k:"u2",l:"U#2 (PLF/Sp Coal)",type:"pair",stage:1},
+    // Stage 2
+    {k:"u3",l:"U#3 (PLF/Sp Coal)",type:"pair",stage:2},
+    {k:"u4",l:"U#4 (PLF/Sp Coal)",type:"pair",stage:2},
+  ]},
+  {id:"evac",t:"Evacuation Cycles",rows:[
+    {k:"p1",l:"Pass 1A–1E",type:"cycles",units:PASS1,stage:1},
+    {k:"p2",l:"Pass 2A–2E",type:"cycles",units:PASS2,stage:1},
+    {k:"p3",l:"Pass 3A–3D",type:"cycles",units:PASS3,stage:2},
+    {k:"p4",l:"Pass 4A–4D",type:"cycles",units:PASS4,stage:2},
+  ]},
+  {id:"silo",t:"Silo Level (mtr)",rows:[
+    {k:"s1",l:"Silo #1",type:"silo",stage:1},
+    {k:"s2",l:"Silo #2",type:"silo",stage:1},
+    {k:"s3",l:"Silo #3",type:"silo",stage:1},
+    {k:"a2",l:"Augm. Silo #2",type:"silo",stage:1},
+    {k:"a3",l:"Augm. Silo #3",type:"silo",stage:1},
+    {k:"sA",l:"Silo A",type:"silo",stage:2},
+    {k:"sB",l:"Silo B",type:"silo",stage:2},
+    {k:"sC",l:"Silo C",type:"silo",stage:2},
+  ]},
+  {id:"unload",t:"Unloading",rows:[
+    {k:"st1t",l:"Stage#1 tons",type:"num",stage:1},
+    {k:"augt",l:"Augm. Silo tons",type:"num",stage:1},
+    {k:"st2t",l:"Stage#2 tons (previous day)",type:"num",stage:2},
+  ]},
+  {id:"esp",t:"Unit ESP / ERM & CRM",rows:[
+    {k:"u1off",l:"U#1 OFF fields",type:"text",stage:1},
+    {k:"u1ali",l:"U#1 ALI / 0kV",type:"text",stage:1},
+    {k:"u2off",l:"U#2 OFF fields",type:"text",stage:1},
+    {k:"u2ali",l:"U#2 ALH / 0kV",type:"text",stage:1},
+    {k:"u3off",l:"U#3 OFF fields",type:"text",stage:2},
+    {k:"u3ali",l:"U#3 ALI / 0kV",type:"text",stage:2},
+    {k:"u4off",l:"U#4 OFF fields",type:"text",stage:2},
+    {k:"u4ali",l:"U#4 ALH / 0kV",type:"text",stage:2},
+  ]},
+  {id:"vac",t:"Vacuum Pump Status",rows:[
+    ...["1","2"].flatMap(u=>[1,2].flatMap(t=>["A","B","C","D","E"].map(le=>
+      ({k:"vp_"+u+le+t,l:u+le+t,type:"pumpstat",stage:1})
+    ))),
+    ...["3","4"].flatMap(u=>[1,2].flatMap(t=>["A","B","C","D"].map(le=>
+      ({k:"vp_"+u+le+t,l:u+le+t,type:"pumpstat",stage:2})
+    ))),
+  ]},
+  {id:"hopperlevels",t:"Hopper Levels",rows:[
+    {k:"hl_hdr",l:"",type:"hopperheader",stage:1},
+    ...["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"].map(n=>({k:"hl_"+n,l:n,type:"hopperlevel",stage:1})),
+  ]},
+  {id:"vent",t:"Vent Fan Status",rows:[
+    {k:"vf_s1f1",l:"Silo-1 Fan 1",type:"statusval",ph:"Current",unit:"A",stage:1},{k:"vf_s1f2",l:"Silo-1 Fan 2",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"vf_s2f1",l:"Silo-2 Fan 1",type:"statusval",ph:"Current",unit:"A",stage:1},{k:"vf_s2f2",l:"Silo-2 Fan 2",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"vf_s3f1",l:"Silo-3 Fan 1",type:"statusval",ph:"Current",unit:"A",stage:1},{k:"vf_s3f2",l:"Silo-3 Fan 2",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"vf_a2",l:"Aug Silo-2 Fan",type:"statusval",ph:"Current",unit:"A",stage:1},{k:"vf_a3",l:"Aug Silo-3 Fan",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"vf_A",l:"Vent Fan A",type:"statusval",ph:"Current",unit:"A",stage:2},
+    {k:"vf_B",l:"Vent Fan B",type:"statusval",ph:"Current",unit:"A",stage:2},
+    {k:"vf_C",l:"Vent Fan C",type:"statusval",ph:"Current",unit:"A",stage:2},
+  ]},
+  {id:"comp",t:"Compressor Status & Dew Point",rows:[
+    {k:"tac1",l:"TAC #1",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"tacd1",l:"TAC Dryer #1",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:1},
+    {k:"tac2",l:"TAC #2",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"tacd2",l:"TAC Dryer #2",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:1},
+    {k:"tac3",l:"TAC #3",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"tacd3",l:"TAC Dryer #3",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:1},
+    {k:"augtac1",l:"Aug TAC-1",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"augtacd1",l:"Aug TAC-1 Dryer",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:1},
+    {k:"augtac2",l:"Aug TAC-2",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"augtacd2",l:"Aug TAC-2 Dryer",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:1},
+    {k:"augtac3",l:"Aug TAC-3",type:"statusval",ph:"Current",unit:"A",stage:1},
+    {k:"augtacd3",l:"Aug TAC-3 Dryer",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:1},
+    {k:"tac3A",l:"TAC-3A",type:"statusval",ph:"Current",unit:"A",stage:2},
+    {k:"tacd3A",l:"TAC-3A Dryer",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:2},
+    {k:"tac3B",l:"TAC-3B",type:"statusval",ph:"Current",unit:"A",stage:2},
+    {k:"tacd3B",l:"TAC-3B Dryer",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:2},
+    {k:"tac3C",l:"TAC-3C",type:"statusval",ph:"Current",unit:"A",stage:2},
+    {k:"tacd3C",l:"TAC-3C Dryer",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:2},
+    {k:"tac4A",l:"TAC-4A",type:"statusval",ph:"Current",unit:"A",stage:2},
+    {k:"tacd4A",l:"TAC-4A Dryer",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:2},
+    {k:"tac4B",l:"TAC-4B",type:"statusval",ph:"Current",unit:"A",stage:2},
+    {k:"tacd4B",l:"TAC-4B Dryer",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:2},
+    {k:"tac4C",l:"TAC-4C",type:"statusval",ph:"Current",unit:"A",stage:2},
+    {k:"tacd4C",l:"TAC-4C Dryer",type:"statusval",ph:"Dew point",unit:"",ph2:"Current",unit2:"A",stage:2},
+  ]},
+  {id:"fahp",t:"FAHP Status",rows:[
+    {k:"fa",l:"FAHP A",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:1},
+    {k:"fb",l:"FAHP B",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:1},
+    {k:"wu1",l:"U#1 WU FAHP pr",type:"num",unit:"kg/cm²",stage:1},
+    {k:"wu2",l:"U#2 WU FAHP pr",type:"num",unit:"kg/cm²",stage:1},
+    {k:"s2_fa",l:"FAHP A",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:2},
+    {k:"s2_fb",l:"FAHP B",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:2},
+    {k:"s2_fc",l:"FAHP C",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:2},
+    {k:"wu3",l:"U#3 WU FAHP pr",type:"num",unit:"kg/cm²",stage:2},
+    {k:"wu4",l:"U#4 WU FAHP pr",type:"num",unit:"kg/cm²",stage:2},
+  ]},
+  {id:"iac",t:"IAC / Pressure & Dryers",rows:[
+    {k:"iac1",l:"IAC 1",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:1},
+    {k:"iac2",l:"IAC 2",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:1},
+    {k:"iacd1",l:"IAC Dryer 1",type:"statusval",ph:"Dew point",unit:"",stage:1},
+    {k:"iacd2",l:"IAC Dryer 2",type:"statusval",ph:"Dew point",unit:"",stage:1},
+    {k:"iacA",l:"IAC A",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:2},
+    {k:"iacB",l:"IAC B",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:2},
+    {k:"iacC",l:"IAC C",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:2},
+    {k:"iacD",l:"IAC D",type:"statusval",ph:"Pressure",unit:"kg/cm²",stage:2},
+    {k:"iacdA",l:"IAC Dryer A",type:"statusval",ph:"Dew point",unit:"",stage:2},
+    {k:"iacdB",l:"IAC Dryer B",type:"statusval",ph:"Dew point",unit:"",stage:2},
+    {k:"iacdC",l:"IAC Dryer C",type:"statusval",ph:"Dew point",unit:"",stage:2},
+    {k:"iacdD",l:"IAC Dryer D",type:"statusval",ph:"Dew point",unit:"",stage:2},
+  ]},
+  {id:"alv",t:"ALV Defects (tap an ALV to mark defective)",rows:[
+    ...["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"
+      ].map(n=>({k:"alv_"+n,l:n,type:"alvnums",stage:1})),
+    ...["3A","3B","3C","3D","4A","4B","4C","4D"
+      ].map(n=>({k:"alv_"+n,l:n,type:"alvnums",stage:2})),
+  ]},
+  {id:"buffer",t:"Buffer Hopper Status",rows:[
+    {k:"bh_1A",l:"1A",type:"buffer",stage:1},{k:"bh_1B",l:"1B",type:"buffer",stage:1},
+    {k:"bh_1C",l:"1C",type:"buffer",stage:1},{k:"bh_1D",l:"1D",type:"buffer",stage:1},
+    {k:"bh_1E",l:"1E",type:"buffer",stage:1},
+    {k:"bh_2A",l:"2A",type:"buffer",stage:1},{k:"bh_2B",l:"2B",type:"buffer",stage:1},
+    {k:"bh_2C",l:"2C",type:"buffer",stage:1},{k:"bh_2D",l:"2D",type:"buffer",stage:1},
+    {k:"bh_2E",l:"2E",type:"buffer",stage:1},
+    {k:"bh_3A",l:"3A",type:"buffer",stage:2},{k:"bh_3B",l:"3B",type:"buffer",stage:2},
+    {k:"bh_3C",l:"3C",type:"buffer",stage:2},{k:"bh_3D",l:"3D",type:"buffer",stage:2},
+    {k:"bh_4A",l:"4A",type:"buffer",stage:2},{k:"bh_4B",l:"4B",type:"buffer",stage:2},
+    {k:"bh_4C",l:"4C",type:"buffer",stage:2},{k:"bh_4D",l:"4D",type:"buffer",stage:2},
+  ]},
+  {id:"defectpaste",t:"Defect Paste Pad → distributes by pass",pastePad:true},
+  {id:"esphist",t:"ESP Pass History (running log, shared across days)",rows:[
+    ...["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"
+      ].map(n=>({k:n,l:n,type:"passhist",stage:1})),
+    ...["3A","3B","3C","3D","4A","4B","4C","4D"
+      ].map(n=>({k:n,l:n,type:"passhist",stage:2})),
+  ]},
+  {id:"defects",t:"Defects",defects:"def"},
+  {id:"cidef",t:"C&I Defects",defects:"cidef"},
+  {id:"eldef",t:"Elec Defects",defects:"eldef"},
+];
+
+/* ---------- render ---------- */
+function val(id,def=""){return state.f[id]!==undefined?state.f[id]:def;}
+function setVal(id,v){state.f[id]=v;save();}
+
+function currentStage(){return ($("stage")&&$("stage").value)||"1";}
+function rowMatchesStage(r){const cs=currentStage();return !r.stage || r.stage==="both" || String(r.stage)===String(cs);}
+
+function render(){
+  const form=$("form");form.innerHTML="";
+  const cs=currentStage();
+  SCHEMA.forEach(sec=>{
+    const rows=(sec.defects||sec.pastePad)?null:sec.rows.filter(rowMatchesStage);
+    if(rows && rows.length===0) return; // hide whole section if no rows apply
+    const d=document.createElement("details");d.className="card"+(sec.pastePad?" fullspan":"");d.open=!["esphist","vac"].includes(sec.id);
+    const sum=document.createElement("summary");
+    const chartFilters = SECTION_CHART_MAP[sec.id];
+    const chartBtn = chartFilters
+      ? '<button class="sec-chart-btn" title="Show last 7 days"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="8" width="2.5" height="5" rx="0.4"/><rect x="5.75" y="5" width="2.5" height="8" rx="0.4"/><rect x="10.5" y="2" width="2.5" height="11" rx="0.4"/></svg></button>'
+      : '';
+    sum.innerHTML=`<span>${sec.t}</span>${chartBtn}<span class="chev">▸</span>`;
+    if(chartFilters){
+      const btn=sum.querySelector(".sec-chart-btn");
+      btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openSectionCharts(chartFilters);});
+    }
+    d.appendChild(sum);
+    const body=document.createElement("div");body.className="body";
+    if(sec.defects){ buildDefects(body,sec.defects); }
+    else if(sec.pastePad){ buildPastePad(body); }
+    else rows.forEach(r=>body.appendChild(buildRow(r)));
+    d.appendChild(body);form.appendChild(d);
+  });
+}
+
+function buildRow(r){
+  const row=document.createElement("div");row.className="row"+((r.type==="pumpstat"||r.type==="pjtnums"||r.type==="alvnums")?" pumprow":"")+(r.type==="statusval"?(" statusrow"+(r.ph2?" dual":"")):"");
+  const lbl=document.createElement("div");lbl.className="lbl";lbl.textContent=r.l;row.appendChild(lbl);
+  if(r.type==="num"){
+    const i=document.createElement("input");i.className="num";i.type="text";i.inputMode="decimal";
+    i.value=val(r.k);i.oninput=()=>setVal(r.k,i.value);row.appendChild(i);
+    if(r.unit){const u=document.createElement("span");u.style.color="var(--ink-mut)";u.style.fontSize="12px";u.textContent=r.unit;row.appendChild(u);}
+  } else if(r.type==="pair"){
+    const i=document.createElement("input");i.className="num";i.style.width="120px";i.placeholder="350/318";
+    i.value=val(r.k);i.oninput=()=>setVal(r.k,i.value);row.appendChild(i);
+  } else if(r.type==="silo"){
+    const i=document.createElement("input");i.className="num tiny";i.inputMode="decimal";i.placeholder="0.00";
+    i.value=val(r.k);i.oninput=()=>setVal(r.k,i.value);row.appendChild(i);
+    const f=document.createElement("button");f.className="chip"+(val(r.k+"_F")?" on":"");f.textContent="Full";
+    f.onclick=()=>{const nv=!val(r.k+"_F");setVal(r.k+"_F",nv);f.className="chip"+(nv?" on":"");};row.appendChild(f);
+  } else if(r.type==="cycles"){
+    const wrap=document.createElement("div");wrap.style.display="flex";wrap.style.gap="6px";wrap.style.flexWrap="wrap";
+    r.units.forEach(u=>{
+      const box=document.createElement("div");box.style.textAlign="center";
+      const cap=document.createElement("div");cap.style.fontSize="10px";cap.style.color="var(--ink-mut)";cap.textContent=u;
+      const i=document.createElement("input");i.className="num";i.style.width="48px";i.inputMode="numeric";i.value=val(r.k+"_"+u,"1");
+      i.oninput=()=>setVal(r.k+"_"+u,i.value);
+      box.appendChild(cap);box.appendChild(i);wrap.appendChild(box);
+    });
+    row.appendChild(wrap);
+  } else if(r.type==="buffer"){
+    // Available/Permit toggle (default Available) + PJT pressure value + 1-11 PJT buttons (green ok, red defective)
+    const seg=document.createElement("div");seg.className="seg";
+    const cur=val(r.k+"_st","Available");
+    ["Available","Permit"].forEach(o=>{
+      const bb=document.createElement("button");bb.textContent=o;
+      const cls=o==="Permit"?"amber":"";
+      if(cur===o)bb.className="on "+cls;
+      bb.onclick=()=>{setVal(r.k+"_st",o);[...seg.children].forEach(c=>c.className="");bb.className="on "+cls;};
+      seg.appendChild(bb);
+    });
+    row.appendChild(seg);
+    const pjp=document.createElement("input");pjp.className="num tiny";pjp.inputMode="decimal";
+    pjp.placeholder="PJT pr";pjp.value=val(r.k+"_pr");pjp.oninput=()=>setVal(r.k+"_pr",pjp.value);
+    row.appendChild(pjp);
+    const pjseg=document.createElement("div");pjseg.className="seg pjtseg";pjseg.style.flex="1 0 100%";
+    for(let n=1;n<=11;n++){
+      const bb=document.createElement("button");bb.textContent=n;
+      const bad=val(r.k+"_pjt"+n);
+      bb.className=bad?"pjtbad":"pjtok";
+      bb.onclick=()=>{const nv=!val(r.k+"_pjt"+n);setVal(r.k+"_pjt"+n,nv);bb.className=nv?"pjtbad":"pjtok";};
+      pjseg.appendChild(bb);
+    }
+    row.appendChild(pjseg);
+  } else if(r.type==="ctgrid"){
+    // Two rows of toggle buttons: <unit><letter>1 and <unit><letter>2. Tap = choke.
+    const letters=r.letters||["A","B","C","D","E"];
+    const wrap=document.createElement("div");wrap.style.display="flex";wrap.style.flexDirection="column";wrap.style.gap="3px";wrap.style.flex="1";
+    [1,2].forEach(tier=>{
+      const line=document.createElement("div");line.style.display="flex";line.style.gap="3px";line.style.flexWrap="nowrap";
+      letters.forEach(letter=>{
+        const id=r.unit+letter+tier;            // e.g. 1A1 or 3A1
+        const bb=document.createElement("button");bb.textContent=id;
+        bb.style.cssText="flex:1;min-width:0;padding:3px 2px;font-size:10px;font-weight:700;background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim);border-radius:5px;cursor:pointer;white-space:nowrap";
+        if(val(r.k+"_"+id)){bb.style.background="var(--red)";bb.style.color="#1a0606";bb.style.borderColor="var(--red)";}
+        bb.onclick=()=>{
+          const nv=!val(r.k+"_"+id);setVal(r.k+"_"+id,nv);
+          if(nv){bb.style.background="var(--red)";bb.style.color="#1a0606";bb.style.borderColor="var(--red)";}
+          else{bb.style.background="var(--panel-2)";bb.style.color="var(--ink-dim)";bb.style.borderColor="var(--line)";}
+        };
+        line.appendChild(bb);
+      });
+      wrap.appendChild(line);
+    });
+    row.appendChild(wrap);
+  } else if(r.type==="twoval"){
+    // two value inputs side by side (e.g. dryer dew point + gas pressure)
+    const i1=document.createElement("input");i1.className="num tiny";i1.inputMode="decimal";i1.placeholder=r.ph1||"val1";
+    i1.value=val(r.k+"_a");i1.oninput=()=>setVal(r.k+"_a",i1.value);row.appendChild(i1);
+    const i2=document.createElement("input");i2.className="num tiny";i2.inputMode="decimal";i2.placeholder=r.ph2||"val2";
+    i2.value=val(r.k+"_b");i2.oninput=()=>setVal(r.k+"_b",i2.value);row.appendChild(i2);
+  } else if(r.type==="passhist"){
+    // Per-pass cross-day log. Past days appear as read-only reference; today's section starts empty each new day.
+    const wrap=document.createElement("div");wrap.style.display="flex";wrap.style.flexDirection="column";wrap.style.gap="6px";wrap.style.flex="1";wrap.style.width="100%";
+
+    const pastLabel=document.createElement("div");pastLabel.className="phsub";pastLabel.textContent="Previous days";
+    const pastLog=document.createElement("div");pastLog.className="phlog";
+    const todayLabel=document.createElement("div");todayLabel.className="phsub today";
+    const todayLog=document.createElement("div");todayLog.className="phlog today";
+
+    const refresh=()=>{
+      const h=loadPassHist();
+      const all=(h[r.k]||"").split("\n").filter(Boolean);
+      const d=$("rdate").value||(new Date().toISOString().slice(0,10));
+      const [y,m,dd]=d.split("-");const todayStamp=`${dd}/${m}/${y}`;
+      const past=[],today=[];
+      all.forEach(line=>{ if(line.startsWith(todayStamp)) today.push(line); else past.push(line); });
+      pastLog.textContent=past.length?past.join("\n"):"(no entries from previous days)";
+      todayLog.textContent=today.length?today.join("\n"):"(no entries today yet — add below)";
+      todayLabel.textContent=`Today — ${todayStamp}`;
+      pastLog.scrollTop=pastLog.scrollHeight;todayLog.scrollTop=todayLog.scrollHeight;
+    };
+    refresh();
+
+    const adder=document.createElement("div");adder.className="phadd";
+    const inp=document.createElement("input");inp.placeholder="Type defect / note for today, tap Add";inp.className="phinp";
+    const btn=document.createElement("button");btn.textContent="Add";btn.className="phbtn";
+    const doAdd=()=>{const v=inp.value.trim();if(!v)return;appendPassHist(r.k,v);inp.value="";refresh();};
+    btn.onclick=doAdd;
+    inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doAdd();}};
+    adder.appendChild(inp);adder.appendChild(btn);
+
+    wrap.appendChild(pastLabel);wrap.appendChild(pastLog);
+    wrap.appendChild(todayLabel);wrap.appendChild(todayLog);
+    wrap.appendChild(adder);
+    row.appendChild(wrap);
+    row.classList.add("phrow");
+  } else if(r.type==="alvnums"){
+    // 2 ALV buttons: green = OK (default), red = defective
+    const seg=document.createElement("div");seg.className="seg pjtseg";seg.style.flex="1";
+    for(let n=1;n<=2;n++){
+      const bb=document.createElement("button");bb.textContent="ALV-"+n;
+      const bad=val(r.k+"_"+n);
+      bb.className=bad?"pjtbad":"pjtok";
+      bb.onclick=()=>{const nv=!val(r.k+"_"+n);setVal(r.k+"_"+n,nv);bb.className=nv?"pjtbad":"pjtok";};
+      seg.appendChild(bb);
+    }
+    row.appendChild(seg);
+  } else if(r.type==="pjtnums"){
+    // 11 PJT number buttons: green = OK (default), red = defective (tap to toggle)
+    const seg=document.createElement("div");seg.className="seg pjtseg";seg.style.flex="1";
+    for(let n=1;n<=11;n++){
+      const bb=document.createElement("button");bb.textContent=n;
+      const bad=val(r.k+"_"+n);
+      bb.className=bad?"pjtbad":"pjtok";
+      bb.onclick=()=>{const nv=!val(r.k+"_"+n);setVal(r.k+"_"+n,nv);bb.className=nv?"pjtbad":"pjtok";};
+      seg.appendChild(bb);
+    }
+    row.appendChild(seg);
+  } else if(r.type==="runstop"){
+    const seg=document.createElement("div");seg.className="seg";
+    const cur=val(r.k,"");
+    [["Running",""],["Stopped","red"]].forEach(([o,cls])=>{
+      const bb=document.createElement("button");bb.textContent=o;
+      if(cur===o)bb.className="on "+cls;
+      bb.onclick=()=>{const nv=val(r.k)===o?"":o;setVal(r.k,nv);[...seg.children].forEach(c=>c.className="");if(nv)bb.className="on "+cls;};
+      seg.appendChild(bb);
+    });
+    row.appendChild(seg);
+    const i=document.createElement("input");i.className="num tiny";i.inputMode="decimal";i.placeholder="Current A";
+    i.value=val(r.k+"_amp");i.oninput=()=>setVal(r.k+"_amp",i.value);row.appendChild(i);
+  } else if(r.type==="statusval"){
+    // Running / Available / Permit toggle + a value input (pressure or dew point).
+    // If r.ph2 is set, render a second numeric input after the first (stored as _v2).
+    const seg=document.createElement("div");seg.className="seg";
+    const cur=val(r.k+"_st","");
+    ["Running","Available","Permit"].forEach(o=>{
+      const bb=document.createElement("button");bb.textContent=o;
+      const cls=o==="Permit"?"red":(o==="Available"?"amber":"");
+      if(cur===o)bb.className="on "+cls;
+      bb.onclick=()=>{const nv=val(r.k+"_st")===o?"":o;setVal(r.k+"_st",nv);[...seg.children].forEach(c=>c.className="");if(nv)bb.className="on "+cls;};
+      seg.appendChild(bb);
+    });
+    row.appendChild(seg);
+    const i=document.createElement("input");i.className="num tiny";i.inputMode="decimal";i.placeholder=r.ph||"value";
+    i.value=val(r.k+"_v");i.oninput=()=>setVal(r.k+"_v",i.value);row.appendChild(i);
+    if(r.unit){const u=document.createElement("span");u.style.color="var(--ink-mut)";u.style.fontSize="11px";u.textContent=r.unit;row.appendChild(u);}
+    if(r.ph2){
+      const i2=document.createElement("input");i2.className="num tiny";i2.inputMode="decimal";i2.placeholder=r.ph2;
+      i2.value=val(r.k+"_v2");i2.oninput=()=>setVal(r.k+"_v2",i2.value);row.appendChild(i2);
+      if(r.unit2){const u2=document.createElement("span");u2.style.color="var(--ink-mut)";u2.style.fontSize="11px";u2.textContent=r.unit2;row.appendChild(u2);}
+    }
+  } else if(r.type==="pumpstat"){
+    // Primary status (one of): Running / Available / PTW
+    // Independent flags (any combination): SOV poor, OBV high, CT choke
+    // Migrate old single-status data where val(r.k) was "SOV poor"/"OBV high" into the flag fields.
+    {
+      const old=val(r.k,"");
+      if(old==="SOV poor"){setVal(r.k+"_dsov",true);setVal(r.k,"");}
+      else if(old==="OBV high"){setVal(r.k+"_obv",true);setVal(r.k,"");}
+    }
+    const seg=document.createElement("div");seg.className="seg pumpseg";seg.style.flex="1";
+    const primary=[["Run","Running",""],["Avl","Available","amber"],["PTW","PTW","red"]];
+    const flags  =[["dSOV","dry SOV poor","amber","_dsov"],["wSOV","wet SOV poor","amber","_wsov"],["OBV","OBV high","red","_obv"],["CTC","CT choke","red","_ct"]];
+
+    primary.forEach(([short,o,cls])=>{
+      const bb=document.createElement("button");bb.textContent=short;bb.title=o;
+      const isOn=()=>val(r.k,"")===o;
+      const paint=()=>{bb.className=isOn()?("on "+cls):"";};paint();
+      bb.onclick=()=>{
+        // tap-to-toggle one-of-three
+        const nv=isOn()?"":o;
+        setVal(r.k,nv);
+        // repaint all primary buttons
+        [...seg.querySelectorAll("[data-grp='p']")].forEach(c=>c.dispatchEvent(new Event("repaint")));
+        paint();
+      };
+      bb.setAttribute("data-grp","p");
+      bb.addEventListener("repaint",paint);
+      seg.appendChild(bb);
+    });
+
+    flags.forEach(([short,o,cls,suf])=>{
+      const bb=document.createElement("button");bb.textContent=short;bb.title=o;
+      const isOn=()=>!!val(r.k+suf);
+      const paint=()=>{bb.className=isOn()?("on "+cls):"";};paint();
+      bb.onclick=()=>{const nv=!isOn();setVal(r.k+suf,nv);paint();};
+      seg.appendChild(bb);
+    });
+
+    row.appendChild(seg);
+  } else if(r.type==="seg"){
+    const seg=document.createElement("div");seg.className="seg";
+    r.opts.forEach(o=>{const b=document.createElement("button");b.textContent=o;
+      const cls=o==="NTS"?"red":(o==="Available"?"amber":"");
+      if(val(r.k)===o)b.className="on "+cls;
+      b.onclick=()=>{setVal(r.k,o);[...seg.children].forEach(c=>c.className="");b.className="on "+cls;};
+      seg.appendChild(b);});
+    row.appendChild(seg);
+  } else if(r.type==="chips"){
+    const ch=document.createElement("div");ch.className="chips";
+    r.opts.forEach(o=>{const b=document.createElement("div");b.className="chip"+((val(r.k,"").split(",").includes(o))?" on":"");b.textContent=o;
+      b.onclick=()=>{let arr=val(r.k,"").split(",").filter(Boolean);
+        if(arr.includes(o))arr=arr.filter(x=>x!==o);else arr.push(o);
+        setVal(r.k,arr.join(","));b.className="chip"+(arr.includes(o)?" on":"");};
+      ch.appendChild(b);});
+    row.appendChild(ch);
+  } else if(r.type==="hopperheader"){
+    const wrap=document.createElement("div");wrap.style.cssText="display:flex;gap:6px;flex:1";
+    ["ABL","High","Dual"].forEach(lbl=>{
+      const cap=document.createElement("div");cap.style.cssText="flex:1;text-align:center;font-size:10px;font-weight:700;color:var(--ink-mut);letter-spacing:.05em;text-transform:uppercase;padding:2px 0";
+      cap.textContent=lbl;wrap.appendChild(cap);
+    });
+    row.appendChild(wrap);
+  } else if(r.type==="hopperlevel"){
+    const wrap=document.createElement("div");wrap.style.cssText="display:flex;gap:6px;flex:1";
+    ["ABL","High","Dual"].forEach(lbl=>{
+      const inp=document.createElement("input");inp.className="num";inp.style.cssText="width:100%;text-align:center;font-size:12px;padding:4px;flex:1";
+      inp.inputMode="decimal";inp.placeholder="—";
+      inp.value=val(r.k+"_"+lbl);inp.oninput=()=>setVal(r.k+"_"+lbl,inp.value);
+      wrap.appendChild(inp);
+    });
+    row.appendChild(wrap);
+  } else { // text
+    const i=document.createElement("input");i.className="num";i.style.flex="1";i.style.width="auto";i.style.textAlign="left";
+    i.value=val(r.k);i.oninput=()=>setVal(r.k,i.value);row.appendChild(i);
+  }
+  return row;
+}
+
+function buildDefects(body,key){
+  const hint=document.createElement("p");hint.className="hint";hint.textContent="Add each defect once; carries over until you remove it.";
+  body.appendChild(hint);
+  const list=document.createElement("div");list.className="deflist";body.appendChild(list);
+  const arr=state[key]||(state[key]=[]);
+  function redraw(){list.innerHTML="";arr.forEach((d,i)=>{
+    const it=document.createElement("div");it.className="defitem";
+    const s=document.createElement("span");s.textContent=(i+1)+". "+d;
+    const x=document.createElement("button");x.textContent="×";x.onclick=()=>{arr.splice(i,1);save();redraw();};
+    it.appendChild(s);it.appendChild(x);list.appendChild(it);});}
+  redraw();
+  const add=document.createElement("div");add.className="addrow";
+  const inp=document.createElement("input");inp.placeholder="Type defect, tap Add";
+  const btn=document.createElement("button");btn.textContent="Add";
+  const doAdd=()=>{const v=inp.value.trim();if(v){arr.push(v);inp.value="";save();redraw();}};
+  btn.onclick=doAdd;inp.onkeydown=e=>{if(e.key==="Enter")doAdd();};
+  add.appendChild(inp);add.appendChild(btn);body.appendChild(add);
+}
+
+/* Paste pad: paste any defect dump, hit Post, and each line is routed to the
+   matching pass (1A..1E, 2A..2E, 3A..3D, 4A..4D) by the first pass token found
+   anywhere in the line. The line is appended to that pass's ESP Pass History.
+
+   Routing rules (case-insensitive, in order):
+   1. Try the very first token of the line (e.g. "3D1 ALV..." -> 3D).
+   2. Otherwise scan the whole line for the first pass-ish token.
+   Sub-positions like "3D1", "3D2", "2C-7" all map to their parent pass (3D, 2C).
+   Lines that don't mention any pass get listed back as "unmatched" so nothing is silently dropped.
+*/
+const ALL_PASSES = ["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E","3A","3B","3C","3D","4A","4B","4C","4D"];
+
+function detectPass(line){
+  // Try first token first: more reliable than scanning, since "1E line" in mid-sentence shouldn't match
+  const trimmed = line.trim();
+  if (!trimmed) return null;
+  // Pull out a leading word (alphanumeric run), look at its first 2 characters
+  const firstTok = trimmed.split(/[\s,.:;\-_/]+/, 1)[0] || "";
+  const leadingPass = firstTok.slice(0,2).toUpperCase();
+  if (ALL_PASSES.includes(leadingPass)) return leadingPass;
+  // Fallback: scan for a word boundary pass token anywhere in the line
+  const upper = trimmed.toUpperCase();
+  for (const p of ALL_PASSES){
+    // word-boundary search: not preceded/followed by another alphanumeric (so "1A1" still matches as 1A)
+    const re = new RegExp("(^|[^A-Z0-9])"+p+"(?=[^A-Z]|$)");
+    if (re.test(upper)) return p;
+  }
+  return null;
+}
+
+function buildPastePad(body){
+  const hint=document.createElement("p");hint.className="hint";
+  hint.textContent="Paste your defect dump (one defect per line). Tap Post — each line is routed to its pass in ESP Pass History below.";
+  body.appendChild(hint);
+
+  const ta=document.createElement("textarea");
+  ta.className="paste-pad-input";
+  ta.rows=4;
+  ta.placeholder="e.g.\n3D1 ALV equalising line hole developed\n2C BH AIV passing\n1A WU FAHP common line heavy leakage\n4B CT choke";
+  body.appendChild(ta);
+
+  const bar=document.createElement("div");bar.className="paste-pad-bar";
+  const preview=document.createElement("div");preview.className="paste-pad-preview";
+  const post=document.createElement("button");post.className="paste-pad-post";post.textContent="Post";
+
+  function refreshPreview(){
+    const lines=ta.value.split("\n").map(s=>s.trim()).filter(Boolean);
+    if(!lines.length){preview.textContent="0 lines";preview.classList.remove("warn");return;}
+    const buckets={}, unmatched=[];
+    lines.forEach(ln=>{const p=detectPass(ln);if(p){buckets[p]=(buckets[p]||0)+1;}else{unmatched.push(ln);}});
+    const parts=Object.keys(buckets).sort().map(p=>`${p}×${buckets[p]}`);
+    const tail = unmatched.length ? ` · ${unmatched.length} unmatched` : "";
+    preview.textContent = (parts.length?parts.join(", "):"0 routed") + tail;
+    preview.classList.toggle("warn", unmatched.length>0);
+  }
+  ta.addEventListener("input", refreshPreview);
+  refreshPreview();
+
+  post.onclick=()=>{
+    const lines=ta.value.split("\n").map(s=>s.trim()).filter(Boolean);
+    if(!lines.length){toast("Nothing to post");return;}
+    let routed=0, missed=[];
+    lines.forEach(ln=>{
+      const p=detectPass(ln);
+      if(p){appendPassHist(p, ln);routed++;}
+      else{missed.push(ln);}
+    });
+    if(routed===0){
+      toast("No pass detected — start each line with a pass like 1A, 3D, 4B");
+      return;
+    }
+    // Stash unmatched lines so they survive the re-render (which destroys this textarea)
+    window.__pastePadRetain = missed.join("\n");
+    render(); // rebuild so ESP Pass History entries appear
+    toast(`Posted ${routed} defect${routed===1?"":"s"}`+(missed.length?` · ${missed.length} unmatched left in pad`:""));
+  };
+
+  // After every render, re-populate the textarea with anything stashed (unmatched from prior post)
+  if(window.__pastePadRetain){
+    ta.value = window.__pastePadRetain;
+    window.__pastePadRetain = null;
+    refreshPreview();
+  }
+
+  bar.appendChild(preview);bar.appendChild(post);body.appendChild(bar);
+}
+
+/* ---------- report generation ---------- */
+function gen(){
+  const f=state.f, b=[];
+  const L=(x)=>b.push(x);
+  const stage=currentStage();
+  L(`*ENERGO Daily Report*`);
+  L(`Stage- ${stage}`);
+  L(`Date- ${fmtDate($("rdate").value)}`);
+  L("");
+
+  // ===== STAGE 1 =====
+  if(stage==="1"){
+    L("*Unit PLF / Sp Coal*");
+    L(`U#1 : ${f.u1||""}`); L(`U#2 : ${f.u2||""}`); L("");
+    L("*Evacuation Cycles:-*");
+    L(`Pass-:1A/1B/1C/1D/1E: ${PASS1.map(u=>f["p1_"+u]||"").join("/")}`);
+    L(`Pass 2A/2B/2C/2D/2E: ${PASS2.map(u=>f["p2_"+u]||"").join("/")}`); L("");
+    L("*Silo level*");
+    const silo=(k,n)=>`${n} : ${f[k]||""}${f[k+"_F"]?" (F)":""} mtr`;
+    L(silo("s1","Silo #1"));L(silo("s2","Silo #2"));L(silo("s3","Silo #3"));
+    L(silo("a2","Augm. Silo #2"));L(silo("a3","Augm. Silo #3"));L("");
+    L("*Unloading*");
+    L(`Stage#1:- ${f.st1t||""} Ton`);
+    L(`Augm. Silo:- ${f.augt||""} Ton`);L("");
+    L("*Unit ESP field*");L("*ERM & CRM Status*");
+    L(`U#1:`);L(`OFF- ${f.u1off||""}`);L(`ALI : ${f.u1ali||""}`);L("");
+    L(`U#2 :`);L(`OFF : ${f.u2off||""}`);L(`ALH : ${f.u2ali||""}`);L("");
+    L("*Buffer hoper status*");
+    ["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"].forEach(u=>{
+      const st=f["bh_"+u+"_st"]||"Available";const pr=f["bh_"+u+"_pr"]||"";
+      const bad=[];for(let n=1;n<=11;n++){if(f["bh_"+u+"_pjt"+n])bad.push(n);}
+      L(`${u} : ${st}${pr?(" , PJT pr "+pr):""}${bad.length?(" - PJT def: "+bad.join(", ")):""}`);
+    });
+    L("");
+    L("*FAHP Status*");
+    [["fa","A"],["fb","B"]].forEach(([k,nm])=>{
+      const st=f[k+"_st"]||"", v=f[k+"_v"]||"";L(`${nm} :- ${st}${v?(" , "+v+" kg/cm2"):""}`);});
+    L("");
+    L(`*U#1 WU FAHP pr* ${f.wu1||""} kg/cm2`);L(`*U#2 WU FAHP pr* ${f.wu2||""} kg/cm2`);L("");
+    L("*IAC Status / Pressure*");
+    [["iac1","IAC 1","kg/cm2"],["iac2","IAC 2","kg/cm2"]].forEach(([k,nm,un])=>{
+      const st=f[k+"_st"]||"", v=f[k+"_v"]||"";L(`${nm} :- ${st}${v?(" , "+v+" "+un):""}`);});
+    L("*IAC Dryer / Dew Point*");
+    [["iacd1","IAC Dryer 1"],["iacd2","IAC Dryer 2"]].forEach(([k,nm])=>{
+      const st=f[k+"_st"]||"", v=f[k+"_v"]||"";L(`${nm} :- ${st}${v?(" , DP "+v):""}`);});
+    L("");
+    L("*Vaccum pump status*");
+    ["1","2"].forEach(u=>{
+      const run=[],other=[],flagged=[];
+      [1,2].forEach(t=>["A","B","C","D","E"].forEach(le=>{
+        const id=u+le+t;const k="vp_"+id;const v=f[k]||"";
+        const fl=[];if(f[k+"_dsov"])fl.push("dry SOV poor");if(f[k+"_wsov"])fl.push("wet SOV poor");if(f[k+"_obv"])fl.push("OBV high");if(f[k+"_ct"])fl.push("CT choke");
+        if(v==="Running"&&!fl.length)run.push(id);
+        else if(v&&!fl.length)other.push(id+" "+v);
+        else if(fl.length){const tag=fl.join(" + ")+(v?(" ("+v+")"):"");flagged.push(id+" "+tag);}
+      }));
+      L(`U#${u} Running:- ${run.length?run.join(", "):"-"}`);
+      if(other.length)L(`U#${u} Other:- ${other.join(", ")}`);
+      if(flagged.length)L(`U#${u} Flags:- ${flagged.join(", ")}`);
+    });
+    L("");
+    L("*Hopper Levels*");
+    ["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"].forEach(n=>{
+      const abl=f["hl_"+n+"_ABL"]||"",hi=f["hl_"+n+"_High"]||"",du=f["hl_"+n+"_Dual"]||"";
+      L(`${n} :- ABL: ${abl} , High: ${hi} , Dual: ${du}`);
+    });
+    L("");
+    L(`*Compressor Status & Dew Point*`);
+    [["tac1","TAC #1","tacd1","TAC Dryer #1"],
+     ["tac2","TAC #2","tacd2","TAC Dryer #2"],
+     ["tac3","TAC #3","tacd3","TAC Dryer #3"],
+     ["augtac1","Aug TAC-1","augtacd1","Aug TAC-1 Dryer"],
+     ["augtac2","Aug TAC-2","augtacd2","Aug TAC-2 Dryer"],
+     ["augtac3","Aug TAC-3","augtacd3","Aug TAC-3 Dryer"]].forEach(([tk,tnm,dk,dnm])=>{
+      const ts=f[tk+"_st"]||"",ta=f[tk+"_v"]||"";
+      const ds=f[dk+"_st"]||"",dd=f[dk+"_v"]||"",da=f[dk+"_v2"]||"";
+      L(`${tnm} :- ${ts}${ta?(" , "+ta+" A"):""}`);
+      L(`${dnm} :- ${ds}${dd?(" , DP "+dd):""}${da?(" , "+da+" A"):""}`);
+    });
+    L("");
+    L("*ALV Defects*");
+    {
+      const passes=["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"];
+      let any=false;
+      passes.forEach(p=>{const bad=[];for(let i=1;i<=2;i++){if(f["alv_"+p+"_"+i])bad.push("ALV-"+i);}
+        if(bad.length){L(`${p} :- ${bad.join(", ")}`);any=true;}});
+      if(!any)L("Nil");
+    }
+    L("");
+    L("*Vent Fan Status*");
+    [["vf_s1f1","Silo-1 Fan 1"],["vf_s1f2","Silo-1 Fan 2"],["vf_s2f1","Silo-2 Fan 1"],["vf_s2f2","Silo-2 Fan 2"],
+     ["vf_s3f1","Silo-3 Fan 1"],["vf_s3f2","Silo-3 Fan 2"],["vf_a2","Aug Silo-2 Fan"],["vf_a3","Aug Silo-3 Fan"]].forEach(([k,nm])=>{
+      const st=f[k+"_st"]||"",amp=f[k+"_v"]||"";L(`${nm} :- ${st}${amp?(" , "+amp+" A"):""}`);});
+    L("");
+  }
+
+  // ===== STAGE 2 =====
+  else if(stage==="2"){
+    L("*Unit PLF / Sp Coal*");
+    L(`U#3 : ${f.u3||""}`); L(`U#4 : ${f.u4||""}`); L("");
+    L("*Evacuation Cycles:-*");
+    L(`Pass 3A/3B/3C/3D: ${PASS3.map(u=>f["p3_"+u]||"").join("/")}`);
+    L(`Pass 4A/4B/4C/4D: ${PASS4.map(u=>f["p4_"+u]||"").join("/")}`); L("");
+    L("*Silo level*");
+    const silo=(k,n)=>`${n} : ${f[k]||""}${f[k+"_F"]?" (F)":""} mtr`;
+    L(silo("sA","Silo A"));L(silo("sB","Silo B"));L(silo("sC","Silo C"));L("");
+    L("*Unloading*");
+    L(`Stage#2 (previous day):- ${f.st2t||""} Ton`);L("");
+    L("*Unit ESP field*");L("*ERM & CRM Status*");
+    L(`U#3:`);L(`OFF- ${f.u3off||""}`);L(`ALI : ${f.u3ali||""}`);L("");
+    L(`U#4 :`);L(`OFF : ${f.u4off||""}`);L(`ALH : ${f.u4ali||""}`);L("");
+    L("*Buffer hoper status*");
+    ["3A","3B","3C","3D","4A","4B","4C","4D"].forEach(u=>{
+      const st=f["bh_"+u+"_st"]||"Available";const pr=f["bh_"+u+"_pr"]||"";
+      const bad=[];for(let n=1;n<=11;n++){if(f["bh_"+u+"_pjt"+n])bad.push(n);}
+      L(`${u} : ${st}${pr?(" , PJT pr "+pr):""}${bad.length?(" - PJT def: "+bad.join(", ")):""}`);
+    });
+    L("");
+    L("*FAHP Status*");
+    [["s2_fa","A"],["s2_fb","B"],["s2_fc","C"]].forEach(([k,nm])=>{
+      const st=f[k+"_st"]||"", v=f[k+"_v"]||"";L(`${nm} :- ${st}${v?(" , "+v+" kg/cm2"):""}`);});
+    L("");
+    L(`*U#3 WU FAHP pr* ${f.wu3||""} kg/cm2`);L(`*U#4 WU FAHP pr* ${f.wu4||""} kg/cm2`);L("");
+    L("*IAC Status / Pressure*");
+    [["iacA","IAC A"],["iacB","IAC B"],["iacC","IAC C"],["iacD","IAC D"]].forEach(([k,nm])=>{
+      const st=f[k+"_st"]||"", v=f[k+"_v"]||"";L(`${nm} :- ${st}${v?(" , "+v+" kg/cm2"):""}`);});
+    L("*IAC Dryer / Dew Point*");
+    [["iacdA","IAC Dryer A"],["iacdB","IAC Dryer B"],["iacdC","IAC Dryer C"],["iacdD","IAC Dryer D"]].forEach(([k,nm])=>{
+      const st=f[k+"_st"]||"", v=f[k+"_v"]||"";L(`${nm} :- ${st}${v?(" , DP "+v):""}`);});
+    L("");
+    L("*Vaccum pump status*");
+    ["3","4"].forEach(u=>{
+      const run=[],other=[],flagged=[];
+      [1,2].forEach(t=>["A","B","C","D"].forEach(le=>{
+        const id=u+le+t;const k="vp_"+id;const v=f[k]||"";
+        const fl=[];if(f[k+"_dsov"])fl.push("dry SOV poor");if(f[k+"_wsov"])fl.push("wet SOV poor");if(f[k+"_obv"])fl.push("OBV high");if(f[k+"_ct"])fl.push("CT choke");
+        if(v==="Running"&&!fl.length)run.push(id);
+        else if(v&&!fl.length)other.push(id+" "+v);
+        else if(fl.length){const tag=fl.join(" + ")+(v?(" ("+v+")"):"");flagged.push(id+" "+tag);}
+      }));
+      L(`U#${u} Running:- ${run.length?run.join(", "):"-"}`);
+      if(other.length)L(`U#${u} Other:- ${other.join(", ")}`);
+      if(flagged.length)L(`U#${u} Flags:- ${flagged.join(", ")}`);
+    });
+    L("");
+    L(`*Compressor Status & Dew Point*`);
+    [["tac3A","TAC-3A","tacd3A","TAC-3A Dryer"],
+     ["tac3B","TAC-3B","tacd3B","TAC-3B Dryer"],
+     ["tac3C","TAC-3C","tacd3C","TAC-3C Dryer"],
+     ["tac4A","TAC-4A","tacd4A","TAC-4A Dryer"],
+     ["tac4B","TAC-4B","tacd4B","TAC-4B Dryer"],
+     ["tac4C","TAC-4C","tacd4C","TAC-4C Dryer"]].forEach(([tk,tnm,dk,dnm])=>{
+      const ts=f[tk+"_st"]||"",ta=f[tk+"_v"]||"";
+      const ds=f[dk+"_st"]||"",dd=f[dk+"_v"]||"",da=f[dk+"_v2"]||"";
+      L(`${tnm} :- ${ts}${ta?(" , "+ta+" A"):""}`);
+      L(`${dnm} :- ${ds}${dd?(" , DP "+dd):""}${da?(" , "+da+" A"):""}`);
+    });
+    L("");
+    L("*ALV Defects*");
+    {
+      const passes=["3A","3B","3C","3D","4A","4B","4C","4D"];
+      let any=false;
+      passes.forEach(p=>{const bad=[];for(let i=1;i<=2;i++){if(f["alv_"+p+"_"+i])bad.push("ALV-"+i);}
+        if(bad.length){L(`${p} :- ${bad.join(", ")}`);any=true;}});
+      if(!any)L("Nil");
+    }
+    L("");
+    L("*Vent Fan Status*");
+    [["vf_A","Vent Fan A"],["vf_B","Vent Fan B"],["vf_C","Vent Fan C"]].forEach(([k,nm])=>{
+      const st=f[k+"_st"]||"",amp=f[k+"_v"]||"";L(`${nm} :- ${st}${amp?(" , "+amp+" A"):""}`);});
+    L("");
+  }
+
+  const defs=(arr,title)=>{L(`*${title}*`);(state[arr]||[]).forEach((d,i)=>L(`${i+1}. ${d}`));L("");};
+  defs("def","Defects:-");defs("cidef","C&I Defects: -");defs("eldef","Elec Defects");
+  return b.join("\n");
+}
+function fmtDate(d){if(!d)return "";const [y,m,dd]=d.split("-");return `${dd}/${m}/${y}`;}
+
+/* ---------- storage ---------- */
+function key(){return "energo_s"+currentStage()+"_"+($("rdate")?$("rdate").value:"");}
+
+// Pass History — stored across all days/shifts under one global key.
+const ESP_HIST_KEY="energo_esphist";
+function loadPassHist(){try{return JSON.parse(localStorage.getItem(ESP_HIST_KEY)||"{}");}catch(e){return {};}}
+function savePassHist(o){try{localStorage.setItem(ESP_HIST_KEY,JSON.stringify(o));}catch(e){}}
+function appendPassHist(pass,text){
+  const t=(text||"").trim();if(!t)return;
+  const h=loadPassHist();
+  const d=$("rdate").value||(new Date().toISOString().slice(0,10));
+  const [y,m,dd]=d.split("-");const stamp=`${dd}/${m}/${y}`;
+  const line=`${stamp} — ${t}`;
+  h[pass]=(h[pass]||"")+(h[pass]?"\n":"")+line;
+  savePassHist(h);
+  return h[pass];
+}
+function loadState(){
+  return {shift:"C-Shift",f:{},def:[],cidef:[],eldef:[]};
+}
+function save(){
+  try{localStorage.setItem(key(),JSON.stringify(state));$("savedot").textContent="Saved on device";}
+  catch(e){$("savedot").textContent="Save error";}
+}
+function restore(){
+  try{const raw=localStorage.getItem(key());if(raw){const o=JSON.parse(raw);state.f=o.f||{};state.def=o.def||[];state.cidef=o.cidef||[];state.eldef=o.eldef||[];}
+    else{state.f={};state.def=[];state.cidef=[];state.eldef=[];}}catch(e){}
+  render();
+}
+
+/* ---------- wire up ---------- */
+const today=new Date().toISOString().slice(0,10);
+$("rdate").value=today;
+$("rdate").onchange=restore;
+// Track previous stage so we save under the right key when user switches
+let prevStage=null;
+$("stage").addEventListener("focus",()=>{prevStage=$("stage").value;});
+$("stage").onchange=()=>{
+  // save current in-memory data under the PREVIOUS stage's key, then load this stage's data
+  if(prevStage){
+    const saveKey="energo_s"+prevStage+"_"+($("rdate").value||"");
+    try{localStorage.setItem(saveKey,JSON.stringify(state));}catch(e){}
+  }
+  prevStage=$("stage").value;
+  restore();
+};
+$("genBtn").onclick=()=>{$("reportOut").textContent=gen();$("mbg").classList.add("open");};
+$("closeBtn").onclick=()=>$("mbg").classList.remove("open");
+$("mbg").onclick=e=>{if(e.target===$("mbg"))$("mbg").classList.remove("open");};
+$("copyBtn").onclick=async()=>{const t=gen();
+  try{await navigator.clipboard.writeText(t);toast("Copied — paste into WhatsApp");}
+  catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();toast("Copied");}
+};
+$("clrBtn").onclick=()=>{if(confirm("Reset this shift's report?")){state.f={};state.def=[];state.cidef=[];state.eldef=[];save();render();}};
+let tt;function toast(m){let e=document.querySelector(".toast");if(!e){e=document.createElement("div");e.className="toast";document.body.appendChild(e);}e.textContent=m;clearTimeout(tt);tt=setTimeout(()=>e.remove(),2500);}
+
+/* PWA manifest */
+const manifest={name:"ENERGO Shift Report",short_name:"ShiftReport",start_url:".",display:"standalone",
+  background_color:"#0c0f14",theme_color:"#0c0f14",icons:[{src:"data:image/svg+xml;base64,"+btoa('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" rx="96" fill="#1F3864"/><text x="256" y="310" font-size="150" font-family="Arial" font-weight="bold" fill="#5ec8e0" text-anchor="middle">ESR</text></svg>'),sizes:"512x512",type:"image/svg+xml"}]};
+$("manifest").setAttribute("href","data:application/json;base64,"+btoa(JSON.stringify(manifest)));
+
+/* ===================== 7-DAY CHARTS ===================== */
+/* Maps each form-section id to one or more CHART_SPECS section names. */
+const SECTION_CHART_MAP = {
+  silo:   ["Silo Levels (m)"],
+  unload: ["Unloading (tons)"],
+  fahp:   ["WU FAHP Pressure (kg/cm²)"],
+  iac:    ["IAC Pressure (kg/cm²)", "IAC Dryer Dew Point"],
+  comp:   ["TAC Current (A)", "TAC Dryer Dew Point"],
+  vent:   ["Vent Fan Current (A)"],
+};
+
+/* Specs: which numeric params to chart per stage, grouped into sections. */
+const CHART_SPECS = {
+  "1": [
+    {section:"Unit PLF", charts:[
+      {title:"U#1 PLF", key:"u1", parsePair:true},
+      {title:"U#2 PLF", key:"u2", parsePair:true},
+    ]},
+    {section:"Silo Levels (m)", charts:[
+      {title:"Silo #1", key:"s1", unit:"m"},
+      {title:"Silo #2", key:"s2", unit:"m"},
+      {title:"Silo #3", key:"s3", unit:"m"},
+      {title:"Aug Silo #2", key:"a2", unit:"m"},
+      {title:"Aug Silo #3", key:"a3", unit:"m"},
+    ]},
+    {section:"Unloading (tons)", charts:[
+      {title:"Stage-1", key:"st1t", unit:"t"},
+      {title:"Aug Silo", key:"augt", unit:"t"},
+    ]},
+    {section:"WU FAHP Pressure (kg/cm²)", charts:[
+      {title:"U#1 WU", key:"wu1"},
+      {title:"U#2 WU", key:"wu2"},
+    ]},
+    {section:"IAC Pressure (kg/cm²)", charts:[
+      {title:"IAC 1", key:"iac1_v"},
+      {title:"IAC 2", key:"iac2_v"},
+    ]},
+    {section:"IAC Dryer Dew Point", charts:[
+      {title:"Dryer 1", key:"iacd1_v"},
+      {title:"Dryer 2", key:"iacd2_v"},
+    ]},
+    {section:"TAC Current (A)", charts:[
+      {title:"TAC #1", key:"tac1_v", unit:"A"},{title:"TAC #2", key:"tac2_v", unit:"A"},{title:"TAC #3", key:"tac3_v", unit:"A"},
+      {title:"Aug TAC-1", key:"augtac1_v", unit:"A"},{title:"Aug TAC-2", key:"augtac2_v", unit:"A"},{title:"Aug TAC-3", key:"augtac3_v", unit:"A"},
+    ]},
+    {section:"TAC Dryer Dew Point", charts:[
+      {title:"TAC Dryer #1", key:"tacd1_v"},{title:"TAC Dryer #2", key:"tacd2_v"},{title:"TAC Dryer #3", key:"tacd3_v"},
+      {title:"Aug TAC-1 Dryer", key:"augtacd1_v"},{title:"Aug TAC-2 Dryer", key:"augtacd2_v"},{title:"Aug TAC-3 Dryer", key:"augtacd3_v"},
+    ]},
+    {section:"Buffer Hopper PJT Pressure",
+      charts:["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"].map(n=>({title:"BH "+n, key:"bh_"+n+"_pr"}))
+    },
+    {section:"Vent Fan Current (A)", charts:[
+      {title:"Silo-1 F1", key:"vf_s1f1_v", unit:"A"},
+      {title:"Silo-1 F2", key:"vf_s1f2_v", unit:"A"},
+      {title:"Silo-2 F1", key:"vf_s2f1_v", unit:"A"},
+      {title:"Silo-2 F2", key:"vf_s2f2_v", unit:"A"},
+      {title:"Silo-3 F1", key:"vf_s3f1_v", unit:"A"},
+      {title:"Silo-3 F2", key:"vf_s3f2_v", unit:"A"},
+      {title:"Aug Silo-2", key:"vf_a2_v", unit:"A"},
+      {title:"Aug Silo-3", key:"vf_a3_v", unit:"A"},
+    ]},
+    {section:"Evacuation Cycles",
+      charts:[
+        ...["1A","1B","1C","1D","1E"].map(u=>({title:"P1 "+u, key:"p1_"+u})),
+        ...["2A","2B","2C","2D","2E"].map(u=>({title:"P2 "+u, key:"p2_"+u})),
+      ]
+    },
+    {section:"Hopper Levels — ABL",
+      charts:["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"].map(n=>({title:n, key:"hl_"+n+"_ABL"}))
+    },
+    {section:"Hopper Levels — High",
+      charts:["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"].map(n=>({title:n, key:"hl_"+n+"_High"}))
+    },
+    {section:"Hopper Levels — Dual",
+      charts:["1A","1B","1C","1D","1E","2A","2B","2C","2D","2E"].map(n=>({title:n, key:"hl_"+n+"_Dual"}))
+    },
+  ],
+  "2": [
+    {section:"Unit PLF", charts:[
+      {title:"U#3 PLF", key:"u3", parsePair:true},
+      {title:"U#4 PLF", key:"u4", parsePair:true},
+    ]},
+    {section:"Silo Levels (m)", charts:[
+      {title:"Silo A", key:"sA", unit:"m"},
+      {title:"Silo B", key:"sB", unit:"m"},
+      {title:"Silo C", key:"sC", unit:"m"},
+    ]},
+    {section:"Unloading (tons)", charts:[
+      {title:"Stage-2 (prev day)", key:"st2t", unit:"t"},
+    ]},
+    {section:"WU FAHP Pressure (kg/cm²)", charts:[
+      {title:"U#3 WU", key:"wu3"},
+      {title:"U#4 WU", key:"wu4"},
+    ]},
+    {section:"IAC Pressure (kg/cm²)", charts:[
+      {title:"IAC A", key:"iacA_v"},{title:"IAC B", key:"iacB_v"},
+      {title:"IAC C", key:"iacC_v"},{title:"IAC D", key:"iacD_v"},
+    ]},
+    {section:"IAC Dryer Dew Point", charts:[
+      {title:"Dryer A", key:"iacdA_v"},{title:"Dryer B", key:"iacdB_v"},
+      {title:"Dryer C", key:"iacdC_v"},{title:"Dryer D", key:"iacdD_v"},
+    ]},
+    {section:"TAC Current (A)", charts:[
+      {title:"TAC-3A", key:"tac3A_v", unit:"A"},{title:"TAC-3B", key:"tac3B_v", unit:"A"},{title:"TAC-3C", key:"tac3C_v", unit:"A"},
+      {title:"TAC-4A", key:"tac4A_v", unit:"A"},{title:"TAC-4B", key:"tac4B_v", unit:"A"},{title:"TAC-4C", key:"tac4C_v", unit:"A"},
+    ]},
+    {section:"TAC Dryer Dew Point", charts:[
+      {title:"TAC-3A Dryer", key:"tacd3A_v"},{title:"TAC-3B Dryer", key:"tacd3B_v"},{title:"TAC-3C Dryer", key:"tacd3C_v"},
+      {title:"TAC-4A Dryer", key:"tacd4A_v"},{title:"TAC-4B Dryer", key:"tacd4B_v"},{title:"TAC-4C Dryer", key:"tacd4C_v"},
+    ]},
+    {section:"Buffer Hopper PJT Pressure",
+      charts:["3A","3B","3C","3D","4A","4B","4C","4D"].map(n=>({title:"BH "+n, key:"bh_"+n+"_pr"}))
+    },
+    {section:"Vent Fan Current (A)", charts:[
+      {title:"Vent Fan A", key:"vf_A_v", unit:"A"},
+      {title:"Vent Fan B", key:"vf_B_v", unit:"A"},
+      {title:"Vent Fan C", key:"vf_C_v", unit:"A"},
+    ]},
+    {section:"Evacuation Cycles",
+      charts:[
+        ...["3A","3B","3C","3D"].map(u=>({title:"P3 "+u, key:"p3_"+u})),
+        ...["4A","4B","4C","4D"].map(u=>({title:"P4 "+u, key:"p4_"+u})),
+      ]
+    },
+  ],
+};
+
+/* Load form data for the 7 days ending at the currently-selected date.
+   The anchor (selected) date uses in-memory state.f so unsaved edits
+   appear immediately. Older days are read from localStorage. */
+function loadLast7Days(){
+  const anchorStr=$("rdate").value||new Date().toISOString().slice(0,10);
+  const stage=currentStage();
+  const days=[];
+  const anchor=new Date(anchorStr+"T00:00:00");
+  for(let i=6;i>=0;i--){
+    const d=new Date(anchor); d.setDate(d.getDate()-i);
+    const iso=d.toISOString().slice(0,10);
+    const [y,m,dd]=iso.split("-");
+    let f={};
+    if(iso===anchorStr){f=state.f||{};}
+    else{
+      try{const raw=localStorage.getItem("energo_s"+stage+"_"+iso);
+        if(raw){const o=JSON.parse(raw); f=o.f||{};}
+      }catch(e){}
+    }
+    days.push({iso,label:dd+"/"+m,f});
+  }
+  return days;
+}
+
+function readNum(f,key,parsePair){
+  let raw=f[key];
+  if(raw===undefined||raw===null||raw==="")return null;
+  if(parsePair)raw=String(raw).split("/")[0];
+  const v=parseFloat(raw);
+  return isNaN(v)?null:v;
+}
+
+function fmtNum(v){
+  if(v===null||v===undefined||isNaN(v))return "—";
+  if(Math.abs(v)>=100)return Math.round(v).toString();
+  if(Math.abs(v)>=10)return v.toFixed(1).replace(/\.0$/,"");
+  return v.toFixed(2).replace(/\.?0+$/,"");
+}
+
+/* SVG bar chart: 7 bars, auto-scaled to max value. Today's bar uses a
+   brighter colour and a bold X-axis label so it stands out. Days with
+   no value render as a thin baseline tick. */
+function svgBarChart(vals,labels){
+  const W=170, H=100;
+  const pad={top:6,right:6,bottom:16,left:24};
+  const cw=W-pad.left-pad.right, ch=H-pad.top-pad.bottom;
+  const n=vals.length, slot=cw/n, barW=slot*0.7;
+  const pos=vals.filter(v=>v!==null&&v>0);
+  const maxV=pos.length?Math.max(...pos):1;
+  const todayIdx=n-1;
+  const baseColor="#5ec8e0", todayColor="#7be0f5";
+
+  let bars="";
+  vals.forEach((v,i)=>{
+    const x=pad.left+slot*i+(slot-barW)/2;
+    const fill=i===todayIdx?todayColor:baseColor;
+    const lbl=labels[i];
+    if(v===null){
+      bars+=`<rect x="${x.toFixed(1)}" y="${pad.top+ch-1}" width="${barW.toFixed(1)}" height="1" fill="#3a4453"><title>${lbl}: no data</title></rect>`;
+    } else if(v<=0){
+      bars+=`<rect x="${x.toFixed(1)}" y="${pad.top+ch-2}" width="${barW.toFixed(1)}" height="2" fill="${fill}" opacity="0.5"><title>${lbl}: 0</title></rect>`;
+    } else {
+      const h=Math.max(2,(v/maxV)*ch);
+      const y=pad.top+ch-h;
+      bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" rx="1"><title>${lbl}: ${fmtNum(v)}</title></rect>`;
+    }
+  });
+
+  let xl="";
+  labels.forEach((l,i)=>{
+    const x=pad.left+slot*i+slot/2;
+    const dayOnly=l.split("/")[0];
+    const isToday=i===todayIdx;
+    xl+=`<text x="${x.toFixed(1)}" y="${H-4}" text-anchor="middle" font-size="8" fill="${isToday?todayColor:'#8b96a8'}" font-weight="${isToday?700:400}">${dayOnly}</text>`;
+  });
+
+  const baseline=`<line x1="${pad.left}" y1="${pad.top+ch}" x2="${pad.left+cw}" y2="${pad.top+ch}" stroke="#252d3a" stroke-width="1"/>`;
+  const yMax=`<text x="${pad.left-3}" y="${pad.top+6}" text-anchor="end" font-size="8" fill="#8b96a8">${fmtNum(maxV)}</text>`;
+  const y0=`<text x="${pad.left-3}" y="${pad.top+ch+3}" text-anchor="end" font-size="8" fill="#8b96a8">0</text>`;
+
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${baseline}${bars}${xl}${yMax}${y0}</svg>`;
+}
+
+function renderCharts(sectionFilter){
+  const days=loadLast7Days();
+  const labels=days.map(d=>d.label);
+  const stage=currentStage();
+  const allSpecs=CHART_SPECS[stage]||[];
+  let specs=allSpecs;
+  if(sectionFilter){
+    const filters=Array.isArray(sectionFilter)?sectionFilter:[sectionFilter];
+    specs=allSpecs.filter(s=>filters.includes(s.section));
+  }
+  const out=$("chartsOut"); out.innerHTML="";
+
+  const hdr=document.createElement("div"); hdr.className="charts-range";
+  hdr.innerHTML=`<span>Last 7 days: <b>${days[0].label} → ${days[6].label}</b></span><span>Stage-${stage} · today highlighted</span>`;
+  out.appendChild(hdr);
+
+  let totalCharts=0;
+  specs.forEach(sec=>{
+    const live=sec.charts.filter(c=>days.some(d=>readNum(d.f,c.key,c.parsePair)!==null));
+    if(!live.length)return;
+    totalCharts+=live.length;
+
+    const det=document.createElement("details"); det.className="chart-section"; det.open=true;
+    const sum=document.createElement("summary");
+    sum.innerHTML=`<span>${sec.section}</span><span class="csec-count">${live.length} param${live.length>1?"s":""}</span>`;
+    det.appendChild(sum);
+
+    const grid=document.createElement("div"); grid.className="chart-grid";
+    live.forEach(c=>{
+      const vals=days.map(d=>readNum(d.f,c.key,c.parsePair));
+      const latest=vals[vals.length-1];
+      const latestStr = latest===null ? "—" : fmtNum(latest)+(c.unit?(" "+c.unit):"");
+      const card=document.createElement("div"); card.className="chart-card";
+      card.innerHTML=`
+        <div class="chart-title"><span>${c.title}</span><span class="chart-latest">${latestStr}</span></div>
+        <div class="chart-body">${svgBarChart(vals,labels)}</div>`;
+      grid.appendChild(card);
+    });
+    det.appendChild(grid);
+    out.appendChild(det);
+  });
+
+  if(totalCharts===0){
+    const e=document.createElement("div"); e.className="charts-empty";
+    let what=null;
+    if(sectionFilter){
+      const arr=Array.isArray(sectionFilter)?sectionFilter:[sectionFilter];
+      what=arr.join(" / ");
+    }
+    e.textContent = what
+      ? "No data in the last 7 days for "+what+" (Stage-"+stage+")."
+      : "No numeric data found in the last 7 days for Stage-"+stage+". Enter values on this or earlier dates and try again.";
+    out.appendChild(e);
+  }
+}
+
+function openSectionCharts(sectionName){renderCharts(sectionName);$("cbg").classList.add("open");}
+$("chartCloseBtn").onclick=()=>$("cbg").classList.remove("open");
+$("cbg").onclick=e=>{if(e.target===$("cbg"))$("cbg").classList.remove("open");};
+
+restore();
+</script>
+</body>
+</html>
